@@ -98,6 +98,7 @@
   .nav .prev{background:#B8B2A7}
   .nav button:disabled{opacity:.35;cursor:default}
   .nav .speak{background:#7C83FD}
+  .nav .anim{background:#3BB2A0;font-size:18px}
   .dots{display:flex;gap:8px;margin:16px 0 0;flex-wrap:wrap}
   .dot{width:16px;height:16px;border-radius:50%;background:#E8DFD2;border:none;padding:0}
   .dot.on{transform:scale(1.25)}
@@ -180,6 +181,7 @@
           <button class="prev" id="prev" onclick="go(-1)">◀ Geri</button>
           <button class="next" id="next" onclick="go(1)">İleri ▶</button>
           <button class="speak" onclick="speak()" title="Sesli oku">🔊</button>
+          <button class="anim" id="animbtn" onclick="toggleAnim()">⏸ Animasyon</button>
         </div>
         <div class="dots" id="dots"></div>
       </div>
@@ -224,6 +226,7 @@ const step1TopToBottom = {
   ]
 };
 const step1Crease = {
+  unfold:true,
   text:"Kağıdı <b>beyaz yüzü üstte</b> olacak şekilde baklava gibi koy. Sağ köşeyi sol köşeye getirip ikiye katla, sonra <b>geri aç</b>. Ortada bir çizgi kalacak.",
   tip:"Bu çizgi bize sonraki adımlarda yol gösterecek.",
   shapes:[
@@ -742,6 +745,7 @@ const MODELS = {
     done:"Uçağın kalkışa hazır! Kimin uçağı daha uzağa gidecek, yarışalım mı?",
     steps:[
       {
+        unfold:true,
         text:"Bu sefer <b>A4 kağıt</b> kullanıyoruz! Kağıdı dik koy, uzun kenarından ikiye katla ve <b>geri aç</b>.",
         tip:"Uçak için dikdörtgen kağıt daha iyi uçar.",
         shapes:[
@@ -867,6 +871,7 @@ const MODELS = {
         ]
       },
       {
+        unfold:true,
         text:"Sol ve sağ köşeleri <b>tepeye</b> katla, sonra <b>geri aç</b>. Bunlar bize yol gösteren izler olacak.",
         zoom:1.2, cx:100, cy:60,
         shapes:[
@@ -944,6 +949,7 @@ const MODELS = {
         ]
       },
       {
+        noanim:true,
         text:"Sol kanadı biraz kaldır, üst köşesini <b>içinden açıp aşağı bastır</b>. Bir üçgen çatı oluşacak. Sağ tarafa da aynısını yap.",
         tip:"Bu ‘ezme katı’. Biraz zor olabilir, gerekirse bir büyükten yardım iste.",
         shapes:[
@@ -1017,7 +1023,7 @@ const MODELS = {
           {t:'poly',p:[[98,100],[51.2,68.8],[68,28]],f:'c2'},
           {t:'poly',p:[[102,100],[148.8,68.8],[132,28]],f:'c2'},
           {t:'poly',p:[[51.2,68.8],[100,20],[148.8,68.8],[102,100],[98,100]],f:'c'},
-          {t:'mountain',a:[68,50],b:[132,50]},
+          {t:'mountain',a:[68,50],b:[132,50],only:[2]},
           {t:'mountain',a:[60,56],b:[60,78]},
           {t:'mountain',a:[140,56],b:[140,78]}
         ]
@@ -1514,6 +1520,7 @@ const MODELS = {
         ]
       },
       {
+        noanim:true,
         text:"Kareyi resimdeki gibi döndür. Üst ve alt kenarları ortaya katlayıp <b>geri aç</b>. Sonra sağ ve sol kenarlar için de aynısını yap.",
         tip:"Bu izler kutunun duvarları olacak. Parmağınla iyice bastır!",
         shapes:[
@@ -1632,7 +1639,7 @@ const MODELS = {
           {t:'poly',p:[[100,65],[117.5,82.5],[117.5,117.5],[100,135]],f:'c2'},
           {t:'poly',p:[[82.5,82.5],[82.5,117.5],[100,100]],f:'w'},
           {t:'poly',p:[[117.5,82.5],[117.5,117.5],[100,100]],f:'w'},
-          {t:'valley',a:[80,82.5],b:[120,82.5]},
+          {t:'valley',a:[80,82.5],b:[120,82.5],front:true},
           {t:'arrow',a:[94,72],b:[90,95],bend:-12},
           {t:'arrow',a:[106,72],b:[110,95],bend:12}
         ]
@@ -1779,6 +1786,179 @@ function drawStep(svg, model, step, opts={}){
   }
 }
 
+/* ================== KATLAMA ANİMASYONU ==================
+   Her adımda kesik çizgi (katlama çizgisi) ve oka bakarak kağıdın hangi parçasının
+   katlanacağını bulur, o parçayı çizgi etrafında döndürüyormuş gibi gösterir,
+   sonra bir sonraki adımın sonucuna yumuşakça geçer. Sürekli tekrar eder.
+*/
+let animRAF = null, animOn = true;
+const BACK = {w:'c', c:'c2', c2:'c'};
+const ease = p => 0.5 - 0.5*Math.cos(Math.PI*Math.min(1,Math.max(0,p)));
+
+function stopAnim(){ if(animRAF) cancelAnimationFrame(animRAF); animRAF = null; }
+function sideOf(a,b,p){ return (b[0]-a[0])*(p[1]-a[1]) - (b[1]-a[1])*(p[0]-a[0]); }
+function clipHalf(poly,a,b,sgn){
+  const out=[];
+  for(let i=0;i<poly.length;i++){
+    const P=poly[i], Q=poly[(i+1)%poly.length];
+    const sp=sideOf(a,b,P)*sgn, sq=sideOf(a,b,Q)*sgn;
+    if(sp>=0) out.push(P);
+    if((sp>=0)!==(sq>=0)){ const t=sp/(sp-sq); out.push([P[0]+(Q[0]-P[0])*t, P[1]+(Q[1]-P[1])*t]); }
+  }
+  return out;
+}
+function area(poly){ let s=0; for(let i=0;i<poly.length;i++){ const P=poly[i],Q=poly[(i+1)%poly.length]; s+=P[0]*Q[1]-Q[0]*P[1]; } return Math.abs(s)/2; }
+function distSeg(p,a,b){
+  const dx=b[0]-a[0], dy=b[1]-a[1], L=dx*dx+dy*dy||1;
+  const t=Math.max(0,Math.min(1,((p[0]-a[0])*dx+(p[1]-a[1])*dy)/L));
+  return Math.hypot(p[0]-a[0]-t*dx, p[1]-a[1]-t*dy);
+}
+function stepTransform(st){
+  return st.zoom ? `translate(100 100) scale(${st.zoom}) rotate(${st.rot||0}) translate(${-st.cx} ${-st.cy})` : '';
+}
+
+// Bu adımda neyin katlanacağını hesapla
+function makePlan(st){
+  if(st.noanim) return null;
+  const lines = st.shapes.filter(s=>s.t==='valley'||s.t==='mountain');
+  if(!lines.length || lines.length>=5) return null;            // akordeon gibi adımlar
+  const arrows = st.shapes.filter(s=>s.t==='arrow');
+  const papers = st.shapes.map((s,i)=>({s,i})).filter(o=>o.s.t==='poly' && o.s.f!=='none');
+  if(!papers.length) return null;
+  const firstIdx = papers[0].i;
+
+  // her çizgiye en yakın oku eşleştir
+  const pairs=[];
+  lines.forEach((ln,li)=>arrows.forEach((ar,ai)=>pairs.push({li,ai,d:distSeg(ar.a,ln.a,ln.b)})));
+  pairs.sort((x,y)=>x.d-y.d);
+  const lineArrow={}, usedA=new Set();
+  for(const p of pairs){ if(p.d>110||lineArrow[p.li]!==undefined||usedA.has(p.ai)) continue; lineArrow[p.li]=arrows[p.ai]; usedA.add(p.ai); }
+
+  const folds=[];
+  lines.forEach((ln,li)=>{
+    const a=ln.a, b=ln.b;
+    // aynanın karşısında eşi var mı? (sol kulak / sağ kulak gibi)
+    const midX=(a[0]+b[0])/2;
+    const mirrored = Math.abs(midX-100)>2 && lines.some((o,oi)=>oi!==li &&
+      ((Math.hypot(o.a[0]-(200-a[0]),o.a[1]-a[1])<2 && Math.hypot(o.b[0]-(200-b[0]),o.b[1]-b[1])<2) ||
+       (Math.hypot(o.b[0]-(200-a[0]),o.b[1]-a[1])<2 && Math.hypot(o.a[0]-(200-b[0]),o.a[1]-b[1])<2)));
+    const mA=[100,-1000], mB=[100,1000], msgn=Math.sign(sideOf(mA,mB,[midX,0]));
+    const restrict = poly => mirrored ? clipHalf(poly,mA,mB,msgn) : poly;
+    let sgn;
+    const ar=lineArrow[li];
+    if(ar){ sgn=Math.sign(sideOf(a,b,ar.a)); }
+    else{
+      // ok yoksa: küçük olan parça katlanır
+      let A1=0,A2=0;
+      papers.filter(o=>!ln.only||ln.only.includes(o.i)).forEach(o=>{ A1+=area(restrict(clipHalf(o.s.p,a,b,1))); A2+=area(restrict(clipHalf(o.s.p,a,b,-1))); });
+      if(Math.min(A1,A2)<1 || Math.min(A1,A2)/Math.max(A1,A2)>0.6) return;
+      sgn = A1<A2 ? 1 : -1;
+    }
+    folds.push({a,b,sgn,type:ln.t,front:!!ln.front,only:ln.only,mirrored,msgn,mA,mB});
+  });
+  if(!folds.length) return null;
+
+  // kağıdı parçalara ayır
+  let pieces = papers.map(o=>({pts:o.s.p, f:o.s.f, stroke:o.s.stroke, fold:-1, idx:o.i}));
+  folds.forEach((F,k)=>{
+    const next=[];
+    for(const pc of pieces){
+      if(pc.fold!==-1 || (F.front && pc.idx===firstIdx) || (F.only && !F.only.includes(pc.idx))){ next.push(pc); continue; }
+      let flap=clipHalf(pc.pts,F.a,F.b,F.sgn);
+      const rests=[clipHalf(pc.pts,F.a,F.b,-F.sgn)];
+      if(F.mirrored){ rests.push(clipHalf(flap,F.mA,F.mB,-F.msgn)); flap=clipHalf(flap,F.mA,F.mB,F.msgn); }
+      if(flap.length>=3 && area(flap)>0.3) next.push({...pc, pts:flap, fold:k});
+      rests.forEach(r=>{ if(r.length>=3 && area(r)>0.3) next.push({...pc, pts:r}); });
+    }
+    pieces=next;
+  });
+  if(!pieces.some(p=>p.fold!==-1)) return null;
+  // katlanan noktalar için çizgiye olan dik uzaklığı önceden hesapla
+  pieces.forEach(pc=>{
+    if(pc.fold===-1) return;
+    const {a,b}=folds[pc.fold], dx=b[0]-a[0], dy=b[1]-a[1], L=dx*dx+dy*dy;
+    pc.geo = pc.pts.map(p=>{ const t=((p[0]-a[0])*dx+(p[1]-a[1])*dy)/L; const fx=a[0]+t*dx, fy=a[1]+t*dy; return [fx,fy,p[0]-fx,p[1]-fy]; });
+  });
+  return {folds,pieces};
+}
+
+function polyEl(pts, fill, stroke){
+  return el('polygon',{points:pts.map(p=>p[0].toFixed(2)+','+p[1].toFixed(2)).join(' '),fill,
+    stroke:stroke||'#3A3A48','stroke-width':1.6,'stroke-linejoin':'round','vector-effect':'non-scaling-stroke'});
+}
+// katlanma anındaki kareyi çiz (theta: 0 = düz, PI = tamamen katlanmış)
+function foldGroup(model, st, plan, theta){
+  const g=el('g',{transform:stepTransform(st)});
+  const c=Math.cos(theta), behind=[], front=[], flaps=[];
+  for(const pc of plan.pieces){
+    if(pc.fold===-1){ front.push(pc); continue; }
+    const F=plan.folds[pc.fold];
+    const pts=pc.geo.map(([fx,fy,dx,dy])=>[fx+dx*c, fy+dy*c]);
+    const fill = c>=0 ? fillOf(pc.f,model) : fillOf(BACK[pc.f]||pc.f,model);
+    const item={pts,fill,stroke:pc.stroke};
+    if(F.type==='mountain' && c<0) behind.push(item); else flaps.push(item);
+  }
+  behind.forEach(it=>g.appendChild(polyEl(it.pts,it.fill,it.stroke)));
+  front.forEach(pc=>g.appendChild(polyEl(pc.pts,fillOf(pc.f,model),pc.stroke)));
+  flaps.forEach(it=>g.appendChild(polyEl(it.pts,it.fill,it.stroke)));
+  return g;
+}
+// bir adımın sadece kağıdını (çizgi ve ok olmadan) bir grup olarak al
+function paperGroup(model, st){
+  const tmp=el('svg',{}); drawStep(tmp, model, st, {thumb:true});
+  return tmp.firstChild;
+}
+
+function playStep(svg, model, idx){
+  stopAnim();
+  const st=model.steps[idx], next=model.steps[idx+1];
+  drawStep(svg, model, st);
+  if(!animOn || !next || st.noanim) return;
+  const isFlip = st.shapes.some(s=>s.t==='flip');
+  const plan = isFlip ? null : makePlan(st);
+  if(!plan && !isFlip) return;
+
+  const T0=1000, TF=1500, TU=st.unfold?1200:0, TX=isFlip?0:550, TH=1500;
+  const total=T0+TF+TU+TX+TH;
+  let start=null, phase='';
+  const frame = now=>{
+    if(start===null) start=now;
+    const t=(now-start)%total;
+    if(t<T0){
+      if(phase!=='static'){ drawStep(svg, model, st); phase='static'; }
+    } else if(t<T0+TF){
+      phase='fold';
+      const p=ease((t-T0)/TF);
+      svg.innerHTML='';
+      if(isFlip){
+        const s=Math.cos(Math.PI*p), g=el('g',{transform:`translate(100 0) scale(${Math.max(Math.abs(s),0.02)} 1) translate(-100 0)`});
+        g.appendChild(paperGroup(model, s>=0 ? st : next));
+        svg.appendChild(g);
+      } else svg.appendChild(foldGroup(model, st, plan, Math.PI*p));
+    } else if(t<T0+TF+TU){
+      phase='unfold';
+      const p=ease((t-T0-TF)/TU);
+      svg.innerHTML=''; svg.appendChild(foldGroup(model, st, plan, Math.PI*(1-p)));
+    } else if(t<T0+TF+TU+TX){
+      phase='xfade';
+      const q=ease((t-T0-TF-TU)/TX);
+      svg.innerHTML='';
+      const old=foldGroup(model, st, plan, st.unfold?0:Math.PI); old.setAttribute('opacity',1-q);
+      const nw=paperGroup(model, next); nw.setAttribute('opacity',q);
+      svg.appendChild(old); svg.appendChild(nw);
+    } else {
+      if(phase!=='hold'){ svg.innerHTML=''; svg.appendChild(paperGroup(model, next)); phase='hold'; }
+    }
+    animRAF=requestAnimationFrame(frame);
+  };
+  animRAF=requestAnimationFrame(frame);
+}
+function toggleAnim(){
+  animOn=!animOn;
+  document.getElementById('animbtn').textContent = animOn ? '⏸ Animasyon' : '▶ Animasyon';
+  render();
+}
+
 /* ================== ANA SAYFA ================== */
 const PAGES = [
   ['kopek','kedi','tilki','penguen','balina','lale','kalp','bardak','yelpaze','ucak','ayrac','ev'],
@@ -1838,6 +2018,7 @@ function openModel(id){
   render();
 }
 function goHome(){
+  stopAnim();
   speechSynthesis && speechSynthesis.cancel();
   document.getElementById('lesson').style.display='none';
   document.getElementById('home').style.display='block';
@@ -1846,7 +2027,7 @@ function goHome(){
 function render(){
   const m = MODELS[cur], st = m.steps[idx];
   const svg = document.getElementById('diagram');
-  drawStep(svg, m, st);
+  playStep(svg, m, idx);
   svg.classList.remove('pop'); void svg.getBBox(); svg.classList.add('pop');
   const sn = document.getElementById('stepnum');
   sn.textContent = `Adım ${idx+1} / ${m.steps.length}`;
