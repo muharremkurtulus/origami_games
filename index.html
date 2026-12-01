@@ -50,6 +50,12 @@
     padding:2px 10px;font-size:15px;font-weight:700;display:none
   }
   .card.done .badge{display:block}
+  .pager{display:flex;justify-content:center;gap:12px;margin:22px 0 4px;flex-wrap:wrap}
+  .pager button{
+    border:3px solid var(--line);background:#fff;color:var(--ink);border-radius:999px;padding:8px 22px;
+    font-size:20px;font-weight:800;box-shadow:0 4px 0 var(--line)
+  }
+  .pager button.on{background:var(--accent);border-color:var(--accent);color:#fff;box-shadow:0 4px 0 #D9602F}
   .bonus{
     margin-top:26px;background:#fff;border:3px dashed var(--line);border-radius:22px;padding:14px 18px;
     display:flex;align-items:center;gap:14px;flex-wrap:wrap
@@ -129,7 +135,7 @@
   <section id="home">
     <header>
       <h1>Toprak'ın <span>Origami</span> Atölyesi ✂️</h1>
-      <p>Bir kare kağıt al, adım adım katla: hayvanlar, çiçekler, uçaklar ve daha fazlası! 12 origami seni bekliyor.</p>
+      <p>Bir kare kağıt al, adım adım katla: hayvanlar, çiçekler, uçaklar ve daha fazlası! 24 origami seni bekliyor.</p>
       <div class="supplies">
         <span class="chip">🟧 Kare kağıt (15×15 cm)</span>
         <span class="chip">🖍️ Keçeli kalem</span>
@@ -137,7 +143,9 @@
       </div>
     </header>
 
+    <div class="pager"></div>
     <div class="grid" id="grid"></div>
+    <div class="pager"></div>
 
     <div class="bonus">
       <span style="font-size:40px">📄</span>
@@ -235,6 +243,40 @@ const FAN = (()=>{
   }
   out.push({t:'poly',p:[[92,140],[108,140],[108,166],[92,166]],f:'#FFD166'});
   out.push({t:'path',d:'M30 180 Q40 172 50 180 M150 180 Q160 172 170 180',stroke:'#9AD8F5',w:2.5});
+  return out;
+})();
+
+// kelebek: iki yelpaze kanat
+const BUTTERFLY = (()=>{
+  const out=[], cx=100, cy=100, r=78;
+  const wing=(a0,a1)=>{ const n=8; for(let i=0;i<n;i++){
+    const t0=(a0+(a1-a0)*i/n)*Math.PI/180, t1=(a0+(a1-a0)*(i+1)/n)*Math.PI/180;
+    out.push({t:'poly',p:[[cx,cy],[cx+r*Math.cos(t0),cy+r*Math.sin(t0)],[cx+r*Math.cos(t1),cy+r*Math.sin(t1)]],f:i%2?'c2':'c'});
+  }};
+  out.push({t:'path',d:'M98 66 Q90 44 78 38 M102 66 Q110 44 122 38',stroke:'#3A2A20',w:2});
+  out.push({t:'circle',x:78,y:38,r:3,f:'#3A2A20'},{t:'circle',x:122,y:38,r:3,f:'#3A2A20'});
+  wing(140,220); wing(-40,40);
+  out.push({t:'circle',x:52,y:88,r:6,f:'#fff',o:.85},{t:'circle',x:148,y:88,r:6,f:'#fff',o:.85});
+  out.push({t:'circle',x:58,y:116,r:4,f:'#FFD166'},{t:'circle',x:142,y:116,r:4,f:'#FFD166'});
+  out.push({t:'ellipse',x:100,y:102,rx:6,ry:28,f:'#3A2A20'});
+  out.push({t:'circle',x:100,y:70,r:7,f:'#3A2A20'});
+  return out;
+})();
+
+// fırıldak: dört kıvrık kanat
+const PINWHEEL = (()=>{
+  const rot=([x,y],k)=>{ const a=k*Math.PI/2, dx=x-100, dy=y-100;
+    return [100+dx*Math.cos(a)-dy*Math.sin(a), 100+dx*Math.sin(a)+dy*Math.cos(a)]; };
+  const quad=(p0,c,p1,n=12)=>{ const pts=[]; for(let i=0;i<=n;i++){ const t=i/n;
+    pts.push([(1-t)*(1-t)*p0[0]+2*(1-t)*t*c[0]+t*t*p1[0],(1-t)*(1-t)*p0[1]+2*(1-t)*t*c[1]+t*t*p1[1]]); } return pts; };
+  const flat=[[100,100],[170,30],[95,30]];
+  const curl=[...quad([95,30],[35,42],[100,100]), ...quad([100,100],[82,56],[95,30]).slice(1)];
+  const out=[{t:'poly',p:[[97,100],[103,100],[103,198],[97,198]],f:'#C8A27A'}];
+  for(let k=0;k<4;k++){
+    out.push({t:'poly',p:flat.map(p=>rot(p,k)),f:'c'});
+    out.push({t:'poly',p:curl.map(p=>rot(p,k)),f:'w'});
+  }
+  out.push({t:'circle',x:100,y:100,r:6,f:'#FFD166',stroke:'#3A3A48'});
   return out;
 })();
 
@@ -934,6 +976,694 @@ const MODELS = {
     ]
   },
 
+  tavsan:{
+    name:"Tavşan", emoji:"🐰", c:"#D7D3E8", c2:"#B5AFCF", btn:"#9D95C4", level:2,
+    done:"Hop hop! Tavşanın zıplamaya hazır. Ona havuç çizmeyi unutma!",
+    steps:[
+      {
+        text:"Kağıdı <b>beyaz yüzü üstte</b> baklava gibi koy. Alt köşeyi üst köşeye getir ve katla.",
+        shapes:[
+          {t:'poly',p:D,f:'w'},
+          {t:'valley',a:[20,100],b:[180,100]},
+          {t:'arrow',a:[100,172],b:[100,32],bend:45}
+        ]
+      },
+      {
+        text:"Sol ve sağ köşeleri <b>yukarı doğru</b> katla. Uçlar tepenin iki yanında dursun. Bunlar tavşanın uzun kulakları!",
+        zoom:1.2, cx:100, cy:60,
+        shapes:[
+          {t:'poly',p:[[20,100],[180,100],[100,20]],f:'c'},
+          {t:'valley',a:[98,100],b:[51.2,68.8]},
+          {t:'valley',a:[102,100],b:[148.8,68.8]},
+          {t:'arrow',a:[24,97],b:[64,34],bend:-22},
+          {t:'arrow',a:[176,97],b:[136,34],bend:22}
+        ]
+      },
+      {
+        text:"Kulaklar çıktı! Şimdi kağıdı <b>ters çevir</b>. 🔄",
+        zoom:1.2, cx:100, cy:60,
+        shapes:[
+          {t:'poly',p:[[51.2,68.8],[100,20],[148.8,68.8],[102,100],[98,100]],f:'c'},
+          {t:'poly',p:[[98,100],[51.2,68.8],[68,28]],f:'c2'},
+          {t:'poly',p:[[102,100],[148.8,68.8],[132,28]],f:'c2'},
+          {t:'flip'}
+        ]
+      },
+      {
+        text:"Ortadaki sivri ucu ve yandaki iki köşeyi <b>arkaya doğru</b> katla. Kulaklara dokunma!",
+        tip:"Kırmızı nokta-çizgi ‘arkaya katla’ demek.",
+        zoom:1.2, cx:100, cy:60,
+        shapes:[
+          {t:'poly',p:[[98,100],[51.2,68.8],[68,28]],f:'c2'},
+          {t:'poly',p:[[102,100],[148.8,68.8],[132,28]],f:'c2'},
+          {t:'poly',p:[[51.2,68.8],[100,20],[148.8,68.8],[102,100],[98,100]],f:'c'},
+          {t:'mountain',a:[68,50],b:[132,50]},
+          {t:'mountain',a:[60,56],b:[60,78]},
+          {t:'mountain',a:[140,56],b:[140,78]}
+        ]
+      },
+      {
+        text:"<b>Gözler, pembe burun, bıyıklar ve iki tavşan dişi</b> çiz. Tavşanın hazır 🐰",
+        zoom:1.2, cx:100, cy:62,
+        shapes:[
+          {t:'poly',p:[[98,100],[51.2,68.8],[68,28]],f:'c2'},
+          {t:'poly',p:[[102,100],[148.8,68.8],[132,28]],f:'c2'},
+          {t:'poly',p:[[62,52],[68,34],[74,50]],f:'#FFB7C5'},
+          {t:'poly',p:[[138,52],[132,34],[126,50]],f:'#FFB7C5'},
+          {t:'poly',p:[[70,50],[130,50],[140,60],[140,74.7],[102,100],[98,100],[60,74.7],[60,60]],f:'c'},
+          {t:'eye',x:86,y:66,r:4.5},{t:'eye',x:114,y:66,r:4.5},
+          {t:'poly',p:[[96,76],[104,76],[100,81]],f:'#FF7B9C'},
+          {t:'path',d:'M100 81 L100 85 M94 86 Q100 89 106 86',stroke:'#2B2D42',w:1.4},
+          {t:'poly',p:[[97,87],[103,87],[103,93],[97,93]],f:'#fff',stroke:'#3A3A48'},
+          {t:'path',d:'M92 79 L74 76 M92 82 L74 84 M108 79 L126 76 M108 82 L126 84',stroke:'#2B2D42',w:1.1},
+          {t:'circle',x:78,y:73,r:3.5,f:'#FFB3C1',o:.8},{t:'circle',x:122,y:73,r:3.5,f:'#FFB3C1',o:.8}
+        ]
+      }
+    ]
+  },
+
+  ayi:{
+    name:"Ayıcık", emoji:"🐻", c:"#A0673C", c2:"#7E4E2A", btn:"#8B5A33", level:2,
+    done:"Ayıcığın sana sarılmak istiyor! Bir de beyaz kağıttan kutup ayısı yapabilirsin.",
+    steps:[
+      step1TopToBottom,
+      {
+        text:"Sol ve sağ köşeleri <b>yukarı doğru</b> katla, uçlar üstten taşsın. Bunlar ayının kulakları olacak.",
+        shapes:[
+          {t:'poly',p:TRI_DOWN,f:'c'},
+          {t:'valley',a:[45,100],b:[85,165]},
+          {t:'valley',a:[155,100],b:[115,165]},
+          {t:'arrow',a:[25,103],b:[54,80],bend:-20},
+          {t:'arrow',a:[175,103],b:[146,80],bend:20}
+        ]
+      },
+      {
+        text:"Kulakların sivri uçlarını <b>aşağı</b> katla. Ayının kulakları küçük ve yuvarlak olsun.",
+        shapes:[
+          {t:'poly',p:[[45,100],[155,100],[115,165],[100,180],[85,165]],f:'c'},
+          {t:'poly',p:[[45,100],[85,165],[56.3,77.7]],f:'c2'},
+          {t:'poly',p:[[155,100],[115,165],[143.7,77.7]],f:'c2'},
+          {t:'valley',a:[47,88],b:[64,88]},
+          {t:'valley',a:[136,88],b:[153,88]},
+          {t:'arrow',a:[56,72],b:[56,96],bend:-12},
+          {t:'arrow',a:[144,72],b:[144,96],bend:12}
+        ]
+      },
+      {
+        text:"Şimdi alttaki sivri ucu <b>yukarı</b> katla. Bu ayının burnu olacak.",
+        shapes:[
+          {t:'poly',p:[[45,100],[155,100],[115,165],[100,180],[85,165]],f:'c'},
+          {t:'poly',p:[[45,100],[51.1,88],[59.7,88],[85,165]],f:'c2'},
+          {t:'poly',p:[[155,100],[148.9,88],[140.3,88],[115,165]],f:'c2'},
+          {t:'poly',p:[[51.1,88],[59.7,88],[56.3,98.3]],f:'c'},
+          {t:'poly',p:[[148.9,88],[140.3,88],[143.7,98.3]],f:'c'},
+          {t:'valley',a:[70,150],b:[130,150]},
+          {t:'arrow',a:[100,176],b:[100,124],bend:-24}
+        ]
+      },
+      {
+        text:"Gözlerini, burnunu ve ağzını çiz. Burnunun etrafını açık renge boya. <b>Ayıcığın hazır</b> 🐻",
+        shapes:[
+          {t:'poly',p:[[45,100],[155,100],[124.2,150],[75.8,150]],f:'c'},
+          {t:'poly',p:[[45,100],[51.1,88],[59.7,88],[75.8,150]],f:'c2'},
+          {t:'poly',p:[[155,100],[148.9,88],[140.3,88],[124.2,150]],f:'c2'},
+          {t:'poly',p:[[51.1,88],[59.7,88],[56.3,98.3]],f:'#E9B98E'},
+          {t:'poly',p:[[148.9,88],[140.3,88],[143.7,98.3]],f:'#E9B98E'},
+          {t:'poly',p:[[75.8,150],[85,135],[100,120],[115,135],[124.2,150]],f:'#E9B98E'},
+          {t:'eye',x:76,y:113,r:5},{t:'eye',x:124,y:113,r:5},
+          {t:'ellipse',x:100,y:131,rx:7,ry:5,f:'#2B2D42'},
+          {t:'path',d:'M100 136 L100 141 M92 142 Q100 149 108 142',stroke:'#2B2D42',w:1.6}
+        ]
+      }
+    ]
+  },
+
+  baykus:{
+    name:"Baykuş", emoji:"🦉", c:"#8D6E63", c2:"#5D4037", btn:"#7B5B4F", level:1,
+    done:"Hu hu! Bilge baykuşun gece nöbetine hazır.",
+    steps:[
+      {
+        text:"Kağıdı <b>beyaz yüzü üstte</b> baklava gibi koy. Üst köşeyi kağıdın <b>tam ortasına</b> katla.",
+        tip:"Ortayı bulmak için önce iki köşegenden katlayıp açabilirsin.",
+        shapes:[
+          {t:'poly',p:D,f:'w'},
+          {t:'crease',a:[100,20],b:[100,180]},
+          {t:'crease',a:[20,100],b:[180,100]},
+          {t:'valley',a:[60,60],b:[140,60]},
+          {t:'arrow',a:[100,26],b:[100,96],bend:-24}
+        ]
+      },
+      {
+        text:"Sol ve sağ köşeleri de <b>ortaya</b> katla. Bunlar baykuşun kanatları!",
+        shapes:[
+          {t:'poly',p:[[60,60],[140,60],[180,100],[100,180],[20,100]],f:'w'},
+          {t:'poly',p:[[60,60],[140,60],[100,100]],f:'c2'},
+          {t:'valley',a:[60,60],b:[60,140]},
+          {t:'valley',a:[140,60],b:[140,140]},
+          {t:'arrow',a:[24,104],b:[94,104],bend:-25},
+          {t:'arrow',a:[176,104],b:[106,104],bend:25}
+        ]
+      },
+      {
+        text:"Alttaki sivri ucu <b>yukarı</b> katla: baykuşun ayakları.",
+        shapes:[
+          {t:'poly',p:[[60,60],[140,60],[140,140],[100,180],[60,140]],f:'w'},
+          {t:'poly',p:[[60,60],[140,60],[100,100]],f:'c2'},
+          {t:'poly',p:[[60,60],[60,140],[100,100]],f:'c'},
+          {t:'poly',p:[[140,60],[140,140],[100,100]],f:'c'},
+          {t:'valley',a:[76,160],b:[124,160]},
+          {t:'arrow',a:[100,175],b:[100,143],bend:-20}
+        ]
+      },
+      {
+        text:"<b>Kocaman gözler</b>, turuncu gaga ve ayaklar çiz. Hu hu! Baykuşun hazır 🦉",
+        shapes:[
+          {t:'poly',p:[[60,60],[140,60],[140,140],[120,160],[80,160],[60,140]],f:'w'},
+          {t:'poly',p:[[60,60],[140,60],[100,100]],f:'c2'},
+          {t:'poly',p:[[60,60],[60,140],[100,100]],f:'c'},
+          {t:'poly',p:[[140,60],[140,140],[100,100]],f:'c'},
+          {t:'poly',p:[[80,160],[120,160],[100,140]],f:'#F4A11D'},
+          {t:'circle',x:84,y:73,r:10,f:'#FFE08A'},{t:'circle',x:116,y:73,r:10,f:'#FFE08A'},
+          {t:'eye',x:84,y:73,r:7},{t:'eye',x:116,y:73,r:7},
+          {t:'poly',p:[[95,86],[105,86],[100,96]],f:'#F4A11D'},
+          {t:'path',d:'M88 116 Q92 121 96 116 M104 116 Q108 121 112 116 M96 126 Q100 131 104 126',stroke:'#8D6E63',w:1.6}
+        ]
+      }
+    ]
+  },
+
+  balik:{
+    name:"Balık", emoji:"🐟", c:"#FF9F1C", c2:"#E5850A", btn:"#F08C0C", level:2,
+    done:"Blup blup! Balığın yüzmeye hazır. Mavi bir kağıda yapıştırıp akvaryum yapabilirsin.",
+    steps:[
+      step1TopToBottom,
+      {
+        text:"Sol köşeyi ve sağ köşeyi <b>alttaki sivri uca</b> getir ve katla.",
+        tip:"Ortaya bir kare çıkacak.",
+        shapes:[
+          {t:'poly',p:TRI_DOWN,f:'c'},
+          {t:'valley',a:[100,100],b:[60,140]},
+          {t:'valley',a:[100,100],b:[140,140]},
+          {t:'arrow',a:[25,106],b:[92,177],bend:30},
+          {t:'arrow',a:[175,106],b:[108,177],bend:-30}
+        ]
+      },
+      {
+        text:"İki kanadın alt uçlarını <b>yukarı ve dışarı</b> doğru katla; uçlar karenin dışına taşsın. Bunlar balığın kuyruğu olacak!",
+        zoom:1.45, cx:100, cy:140,
+        shapes:[
+          {t:'poly',p:[[100,100],[60,140],[100,180],[140,140]],f:'c'},
+          {t:'poly',p:[[100,100],[60,140],[100,180]],f:'c2'},
+          {t:'poly',p:[[100,100],[140,140],[100,180]],f:'c2'},
+          {t:'valley',a:[100,115],b:[67.5,147.5]},
+          {t:'valley',a:[100,115],b:[132.5,147.5]},
+          {t:'arrow',a:[96,174],b:[42,118],bend:20},
+          {t:'arrow',a:[104,174],b:[158,118],bend:-20}
+        ]
+      },
+      {
+        text:"Balığı yan çevir, kuyruğu solda olsun. <b>Gözünü, ağzını ve pullarını</b> çiz. Blup blup! 🐟",
+        zoom:1.1, cx:100, cy:140, rot:-90,
+        shapes:[
+          {t:'poly',p:[[100,115],[67.5,147.5],[35,115]],f:'#FFC15E'},
+          {t:'poly',p:[[100,115],[132.5,147.5],[165,115]],f:'#FFC15E'},
+          {t:'poly',p:[[100,100],[60,140],[100,180],[140,140]],f:'c'},
+          {t:'poly',p:[[100,100],[60,140],[67.5,147.5],[100,115]],f:'c2'},
+          {t:'poly',p:[[100,100],[140,140],[132.5,147.5],[100,115]],f:'c2'},
+          {t:'eye',x:110,y:162,r:5},
+          {t:'path',d:'M92 172 Q96 176 100 174',stroke:'#2B2D42',w:1.6},
+          {t:'path',d:'M86 140 Q92 134 98 140 M102 140 Q108 134 114 140 M94 150 Q100 144 106 150',stroke:'#C96A00',w:1.3},
+          {t:'circle',x:135,y:186,r:3,f:'#9AD8F5'},{t:'circle',x:146,y:194,r:2,f:'#9AD8F5'}
+        ]
+      }
+    ]
+  },
+
+  kelebek:{
+    name:"Kelebek", emoji:"🦋", c:"#FF70A6", c2:"#E0508A", btn:"#F25C98", level:1,
+    done:"Kelebeğin uçmaya hazır! Birkaç renkte yapıp pencereye asabilirsin.",
+    steps:[
+      {
+        text:"Kare kağıdı düz koy. Çizgiler boyunca <b>bir öne, bir arkaya</b> katla. Akordeon gibi!",
+        tip:"Önce ikiye, sonra dörde, sonra sekize katlayıp açarsan çizgiler eşit olur.",
+        shapes:[
+          {t:'poly',p:[[20,20],[180,20],[180,180],[20,180]],f:'c'},
+          {t:'valley',a:[20,40],b:[180,40]},
+          {t:'mountain',a:[20,60],b:[180,60]},
+          {t:'valley',a:[20,80],b:[180,80]},
+          {t:'mountain',a:[20,100],b:[180,100]},
+          {t:'valley',a:[20,120],b:[180,120]},
+          {t:'mountain',a:[20,140],b:[180,140]},
+          {t:'valley',a:[20,160],b:[180,160]}
+        ]
+      },
+      {
+        text:"İnce uzun bir şerit oldu. Şeridin <b>tam ortasını</b> sıkıca sık ve bir iple ya da bantla bağla.",
+        shapes:[
+          {t:'poly',p:[[20,88],[180,88],[180,112],[20,112]],f:'c'},
+          {t:'path',d:'M20 94 L180 94 M20 100 L180 100 M20 106 L180 106',stroke:'#E0508A',w:1},
+          {t:'poly',p:[[95,84],[105,84],[105,116],[95,116]],f:'#FFD166'},
+          {t:'arrow',a:[40,82],b:[40,50],bend:-10},
+          {t:'arrow',a:[40,118],b:[40,150],bend:10},
+          {t:'arrow',a:[160,82],b:[160,50],bend:10},
+          {t:'arrow',a:[160,118],b:[160,150],bend:-10}
+        ]
+      },
+      {
+        text:"İki ucu yelpaze gibi aç ve ortasına gövde, iki de anten çiz. <b>Kelebeğin hazır!</b> 🦋",
+        tip:"Antenler için pipet temizleyici (tüylü tel) kullanırsan daha da güzel olur.",
+        shapes: BUTTERFLY
+      }
+    ]
+  },
+
+  dondurma:{
+    name:"Dondurma", emoji:"🍦", c:"#F4A259", c2:"#D9823A", btn:"#E8913F", level:1,
+    done:"Mmm! Bu dondurma hiç erimez. Pembe boyarsan çilekli olur!",
+    steps:[
+      step1Crease,
+      {
+        text:"Alttaki iki kenarı <b>ortadaki çizgiye</b> katla. Bir uçurtma oluştu: altı külah, üstü dondurma!",
+        shapes:[
+          {t:'poly',p:D,f:'w'},
+          {t:'crease',a:[100,20],b:[100,180]},
+          {t:'valley',a:[100,180],b:[53.1,66.9]},
+          {t:'valley',a:[100,180],b:[146.9,66.9]},
+          {t:'arrow',a:[24,100],b:[92,74],bend:25},
+          {t:'arrow',a:[176,100],b:[108,74],bend:-25}
+        ]
+      },
+      {
+        text:"Üstteki sivri ucu ve yandaki iki köşeyi <b>arkaya doğru</b> katla. Dondurma yuvarlaklaşsın.",
+        tip:"Kırmızı nokta-çizgi ‘arkaya katla’ demek.",
+        shapes:[
+          {t:'poly',p:[[100,20],[53.1,66.9],[100,180],[146.9,66.9]],f:'w'},
+          {t:'poly',p:[[100,180],[53.1,66.9],[100,66.9]],f:'c'},
+          {t:'poly',p:[[100,180],[146.9,66.9],[100,66.9]],f:'c'},
+          {t:'mountain',a:[78,38],b:[122,38]},
+          {t:'mountain',a:[62,54],b:[62,92]},
+          {t:'mountain',a:[138,54],b:[138,92]}
+        ]
+      },
+      {
+        text:"Külahın üstüne <b>kareli çizgiler</b>, dondurmaya renkli şekerler ve bir kiraz çiz. Afiyet olsun! 🍦",
+        shapes:[
+          {t:'poly',p:[[82,38],[118,38],[138,58],[138,88.4],[100,180],[62,88.4],[62,58]],f:'w'},
+          {t:'poly',p:[[62,66.9],[100,66.9],[100,180],[62,88.4]],f:'c'},
+          {t:'poly',p:[[138,66.9],[100,66.9],[100,180],[138,88.4]],f:'c'},
+          {t:'path',d:'M66.8 100 L116.6 140 M75.1 120 L108.3 160 M62 78 L124.9 120 M133.2 100 L83.4 140 M124.9 120 L91.7 160 M138 78 L75.1 120',stroke:'#B5652A',w:1.4},
+          {t:'path',d:'M76 52 L80 49 M92 46 L95 50 M108 50 L112 47 M122 54 L125 57 M86 60 L90 62 M114 61 L118 59',stroke:'#FF5C8A',w:2.2},
+          {t:'path',d:'M82 50 L84 54 M102 56 L106 55 M128 50 L130 53 M70 58 L73 61',stroke:'#4CC9F0',w:2.2},
+          {t:'path',d:'M100 30 Q103 22 109 19',stroke:'#3FA34D',w:1.6},
+          {t:'circle',x:100,y:34,r:6,f:'#E63946'}
+        ]
+      }
+    ]
+  },
+
+  roket:{
+    name:"Roket", emoji:"🚀", c:"#E63946", c2:"#B82C38", btn:"#D7303E", level:1,
+    done:"3, 2, 1... Ateşle! Roketin uzaya gitmeye hazır. Yanına yıldızlar çizebilirsin.",
+    steps:[
+      step1Crease,
+      {
+        text:"Üstteki iki kenarı <b>ortadaki çizgiye</b> katla. Sivri bir uç oluşacak: roketin burnu!",
+        shapes:[
+          {t:'poly',p:D,f:'w'},
+          {t:'crease',a:[100,20],b:[100,180]},
+          {t:'valley',a:[100,20],b:[53.1,133.1]},
+          {t:'valley',a:[100,20],b:[146.9,133.1]},
+          {t:'arrow',a:[24,100],b:[92,128],bend:-25},
+          {t:'arrow',a:[176,100],b:[108,128],bend:25}
+        ]
+      },
+      {
+        text:"Alttaki beyaz sivri ucu <b>yukarı</b> katla. Roketin altı düz olsun.",
+        shapes:[
+          {t:'poly',p:[[100,20],[53.1,133.1],[100,180],[146.9,133.1]],f:'w'},
+          {t:'poly',p:[[100,20],[53.1,133.1],[100,133.1]],f:'c'},
+          {t:'poly',p:[[100,20],[146.9,133.1],[100,133.1]],f:'c'},
+          {t:'valley',a:[66,150],b:[134,150]},
+          {t:'arrow',a:[100,175],b:[100,124],bend:-20}
+        ]
+      },
+      {
+        text:"<b>Pencereler</b> çiz, altına <b>alevler</b> ekle. 3, 2, 1... Fırlat! 🚀",
+        shapes:[
+          {t:'poly',p:[[78,150],[122,150],[100,196]],f:'#FFB703',stroke:'none'},
+          {t:'poly',p:[[87,150],[113,150],[100,180]],f:'#FB8500',stroke:'none'},
+          {t:'poly',p:[[100,20],[53.1,133.1],[70,150],[130,150],[146.9,133.1]],f:'w'},
+          {t:'poly',p:[[100,20],[53.1,133.1],[100,133.1]],f:'c'},
+          {t:'poly',p:[[100,20],[146.9,133.1],[100,133.1]],f:'c'},
+          {t:'poly',p:[[70,150],[130,150],[100,120]],f:'c2'},
+          {t:'circle',x:100,y:66,r:10,f:'#BDE0FE',stroke:'#3A3A48'},
+          {t:'circle',x:100,y:96,r:7,f:'#BDE0FE',stroke:'#3A3A48'},
+          {t:'text',x:34,y:44,s:'⭐',size:12},{t:'text',x:166,y:70,s:'✨',size:12},{t:'text',x:160,y:30,s:'⭐',size:9}
+        ]
+      }
+    ]
+  },
+
+  zarf:{
+    name:"Zarf", emoji:"💌", c:"#7FB7E8", c2:"#5A9AD6", btn:"#4E8FD0", level:1,
+    done:"Zarfın hazır! İçine bir resim ya da not koyup sevdiğin birine ver.",
+    steps:[
+      {
+        text:"Kağıdı <b>beyaz yüzü üstte</b> baklava gibi koy. Sol ve sağ köşeleri <b>ortaya</b> katla.",
+        tip:"Ortayı bulmak için önce iki köşegenden katlayıp açabilirsin.",
+        shapes:[
+          {t:'poly',p:D,f:'w'},
+          {t:'crease',a:[100,20],b:[100,180]},
+          {t:'crease',a:[20,100],b:[180,100]},
+          {t:'valley',a:[60,60],b:[60,140]},
+          {t:'valley',a:[140,60],b:[140,140]},
+          {t:'arrow',a:[24,104],b:[94,104],bend:-25},
+          {t:'arrow',a:[176,104],b:[106,104],bend:25}
+        ]
+      },
+      {
+        text:"Alt köşeyi <b>yukarı</b> katla, ortayı biraz geçsin.",
+        shapes:[
+          {t:'poly',p:[[60,60],[100,20],[140,60],[140,140],[100,180],[60,140]],f:'w'},
+          {t:'poly',p:[[60,60],[60,140],[100,100]],f:'c'},
+          {t:'poly',p:[[140,60],[140,140],[100,100]],f:'c'},
+          {t:'valley',a:[56,125],b:[144,125]},
+          {t:'arrow',a:[100,176],b:[100,74],bend:35}
+        ]
+      },
+      {
+        text:"Üst köşeyi <b>aşağı</b> katla. Zarfın kapağı oldu!",
+        shapes:[
+          {t:'poly',p:[[60,60],[100,20],[140,60],[140,125],[60,125]],f:'w'},
+          {t:'poly',p:[[60,60],[60,125],[75,125],[100,100]],f:'c'},
+          {t:'poly',p:[[140,60],[140,125],[125,125],[100,100]],f:'c'},
+          {t:'poly',p:[[60,125],[140,125],[140,110],[100,70],[60,110]],f:'c2'},
+          {t:'valley',a:[58,57.5],b:[142,57.5]},
+          {t:'arrow',a:[100,25],b:[100,92],bend:-22}
+        ]
+      },
+      {
+        text:"İçine minik bir mektup ya da resim koy, kapağı kapat. Kime göndereceksin? 💌",
+        zoom:1.55, cx:100, cy:91,
+        shapes:[
+          {t:'poly',p:[[60,60],[62.5,57.5],[137.5,57.5],[140,60],[140,125],[60,125]],f:'w'},
+          {t:'poly',p:[[60,60],[60,125],[75,125],[100,100]],f:'c'},
+          {t:'poly',p:[[140,60],[140,125],[125,125],[100,100]],f:'c'},
+          {t:'poly',p:[[60,125],[140,125],[140,110],[100,70],[60,110]],f:'c2'},
+          {t:'poly',p:[[62.5,57.5],[137.5,57.5],[100,95]],f:'c'},
+          {t:'path',d:'M100 96 C93 91 93 85 97 85 Q100 85 100 88 Q100 85 103 85 C107 85 107 91 100 96 Z',f:'#FF6B8B'}
+        ]
+      }
+    ]
+  },
+
+  sapka:{
+    name:"Şapka", emoji:"🎩", c:"#FFD166", c2:"#F4B63A", btn:"#E9A820", level:1,
+    done:"Şapkan hazır! Başına tak ve bir prens ya da korsan gibi dolaş.",
+    steps:[
+      {
+        text:"Bu sefer <b>A4 kağıt</b> kullanıyoruz! Kağıdı dik koy, üst kenarı alt kenara getirip ikiye katla.",
+        tip:"Kocaman bir şapka istersen gazete kâğıdı kullan.",
+        shapes:[
+          {t:'poly',p:[[40,15],[160,15],[160,185],[40,185]],f:'c'},
+          {t:'valley',a:[40,100],b:[160,100]},
+          {t:'arrow',a:[100,20],b:[100,180],bend:-45}
+        ]
+      },
+      {
+        text:"Ortadan katlayıp açarak <b>orta çizgiyi</b> bul. Sonra üstteki iki köşeyi orta çizgiye katla.",
+        zoom:1.4, cx:100, cy:142,
+        shapes:[
+          {t:'poly',p:[[40,100],[160,100],[160,185],[40,185]],f:'c'},
+          {t:'crease',a:[100,100],b:[100,185]},
+          {t:'valley',a:[100,100],b:[40,160]},
+          {t:'valley',a:[100,100],b:[160,160]},
+          {t:'arrow',a:[44,104],b:[95,156],bend:-16},
+          {t:'arrow',a:[156,104],b:[105,156],bend:16}
+        ]
+      },
+      {
+        text:"Alttaki şeridin <b>sadece öndeki katını</b> yukarı katla.",
+        zoom:1.4, cx:100, cy:142,
+        shapes:[
+          {t:'poly',p:[[100,100],[160,160],[160,185],[40,185],[40,160]],f:'c'},
+          {t:'poly',p:[[100,100],[40,160],[100,160]],f:'c2'},
+          {t:'poly',p:[[100,100],[160,160],[100,160]],f:'c2'},
+          {t:'valley',a:[36,160],b:[164,160]},
+          {t:'arrow',a:[100,182],b:[100,138],bend:-18}
+        ]
+      },
+      {
+        text:"Kağıdı <b>ters çevir</b> ve arkadaki şeridi de aynı şekilde yukarı katla. 🔄",
+        zoom:1.4, cx:100, cy:142,
+        shapes:[
+          {t:'poly',p:[[100,100],[160,160],[160,185],[40,185],[40,160]],f:'c'},
+          {t:'poly',p:[[100,100],[40,160],[100,160]],f:'c2'},
+          {t:'poly',p:[[100,100],[160,160],[100,160]],f:'c2'},
+          {t:'poly',p:[[40,135],[160,135],[160,160],[40,160]],f:'c'},
+          {t:'flip'}
+        ]
+      },
+      {
+        text:"Bir yıldız ya da tüy çiz, sonra şapkayı alttan açıp <b>başına tak!</b> 🎩",
+        zoom:1.4, cx:100, cy:132,
+        shapes:[
+          {t:'poly',p:[[100,100],[40,160],[160,160]],f:'c2'},
+          {t:'poly',p:[[40,135],[160,135],[160,160],[40,160]],f:'#EF476F'},
+          {t:'path',d:'M100 108 L103 116 L111 116 L105 121 L107 129 L100 124 L93 129 L95 121 L89 116 L97 116 Z',f:'#fff',stroke:'#3A3A48',w:1},
+          {t:'path',d:'M100 100 Q112 84 126 82 Q116 94 100 100',f:'#4CC9F0',stroke:'#3A3A48',w:1}
+        ]
+      }
+    ]
+  },
+
+  firildak:{
+    name:"Fırıldak", emoji:"🎡", c:"#06D6A0", c2:"#05A87E", btn:"#05B98A", level:2,
+    done:"Üfle üfle, dönsün! Rüzgarlı bir günde dışarıda çok daha hızlı döner.",
+    steps:[
+      {
+        text:"Kare kağıdı <b>renkli yüzü üstte</b> koy. İki köşegeninden katla ve geri aç. Ortada bir X oluşacak.",
+        shapes:[
+          {t:'poly',p:[[30,30],[170,30],[170,170],[30,170]],f:'c'},
+          {t:'valley',a:[30,30],b:[170,170]},
+          {t:'valley',a:[170,30],b:[30,170]}
+        ]
+      },
+      {
+        text:"Makasla her köşeden ortaya doğru, çizgi boyunca kes. <b>Ortaya kadar kesme</b>, ortada parmak kadar boşluk kalsın! ✂️",
+        tip:"Makası mutlaka bir büyükle birlikte kullan.",
+        shapes:[
+          {t:'poly',p:[[30,30],[170,30],[170,170],[30,170]],f:'c'},
+          {t:'crease',a:[30,30],b:[170,170]},
+          {t:'crease',a:[170,30],b:[30,170]},
+          {t:'cut',a:[30,30],b:[78,78]},
+          {t:'cut',a:[170,30],b:[122,78]},
+          {t:'cut',a:[170,170],b:[122,122]},
+          {t:'cut',a:[30,170],b:[78,122]},
+          {t:'text',x:22,y:24,s:'✂️',size:14}
+        ]
+      },
+      {
+        text:"Her köşede iki sivri uç var. Her köşeden <b>sadece bir ucu</b> ortaya getir (oklar gibi, hep aynı yönde). Bastırma, sadece kıvır ve parmağınla tut.",
+        shapes:[
+          {t:'poly',p:[[30,30],[170,30],[170,170],[30,170]],f:'c'},
+          {t:'path',d:'M30 30 L78 78 M170 30 L122 78 M170 170 L122 122 M30 170 L78 122',stroke:'#3A3A48',w:1.6},
+          {t:'circle',x:40,y:33,r:3,f:'#2B2D42'},{t:'circle',x:167,y:40,r:3,f:'#2B2D42'},
+          {t:'circle',x:160,y:167,r:3,f:'#2B2D42'},{t:'circle',x:33,y:160,r:3,f:'#2B2D42'},
+          {t:'arrow',a:[42,38],b:[94,94],bend:22},
+          {t:'arrow',a:[162,42],b:[106,94],bend:22},
+          {t:'arrow',a:[158,162],b:[106,106],bend:22},
+          {t:'arrow',a:[38,158],b:[94,106],bend:22}
+        ]
+      },
+      {
+        text:"Bir büyükle ortasına <b>raptiye</b> batırıp kalemin silgisine tak. Şimdi üfle! 🌬️",
+        shapes: PINWHEEL
+      }
+    ]
+  },
+
+  kutu:{
+    name:"Kutu", emoji:"📦", c:"#F28482", c2:"#D9666A", btn:"#E56B70", level:3,
+    done:"Harika iş! Kutu yapmak gerçek bir origami ustalığıdır. İçine küçük hazinelerini sakla.",
+    steps:[
+      {
+        text:"Kare kağıdı <b>beyaz yüzü üstte</b> koy. İki köşegenden ve ortadan (yatay ve dikey) katlayıp aç.",
+        shapes:[
+          {t:'poly',p:[[30,30],[170,30],[170,170],[30,170]],f:'w'},
+          {t:'valley',a:[30,30],b:[170,170]},
+          {t:'valley',a:[170,30],b:[30,170]},
+          {t:'valley',a:[100,30],b:[100,170]},
+          {t:'valley',a:[30,100],b:[170,100]}
+        ]
+      },
+      {
+        text:"Dört köşeyi de <b>tam ortaya</b> katla.",
+        shapes:[
+          {t:'poly',p:[[30,30],[170,30],[170,170],[30,170]],f:'w'},
+          {t:'crease',a:[30,30],b:[170,170]},
+          {t:'crease',a:[170,30],b:[30,170]},
+          {t:'valley',a:[100,30],b:[170,100]},
+          {t:'valley',a:[170,100],b:[100,170]},
+          {t:'valley',a:[100,170],b:[30,100]},
+          {t:'valley',a:[30,100],b:[100,30]},
+          {t:'arrow',a:[36,36],b:[93,93],bend:14},
+          {t:'arrow',a:[164,36],b:[107,93],bend:14},
+          {t:'arrow',a:[164,164],b:[107,107],bend:14},
+          {t:'arrow',a:[36,164],b:[93,107],bend:14}
+        ]
+      },
+      {
+        text:"Kareyi resimdeki gibi döndür. Üst ve alt kenarları ortaya katlayıp <b>geri aç</b>. Sonra sağ ve sol kenarlar için de aynısını yap.",
+        tip:"Bu izler kutunun duvarları olacak. Parmağınla iyice bastır!",
+        shapes:[
+          {t:'poly',p:[[50,50],[150,50],[100,100]],f:'c'},
+          {t:'poly',p:[[150,50],[150,150],[100,100]],f:'c'},
+          {t:'poly',p:[[150,150],[50,150],[100,100]],f:'c'},
+          {t:'poly',p:[[50,150],[50,50],[100,100]],f:'c'},
+          {t:'valley',a:[46,75],b:[154,75]},
+          {t:'valley',a:[46,125],b:[154,125]},
+          {t:'valley',a:[75,46],b:[75,154]},
+          {t:'valley',a:[125,46],b:[125,154]}
+        ]
+      },
+      {
+        text:"<b>Üstteki ve alttaki</b> üçgen kapakları aç. Yandaki iki kapak kapalı kalsın.",
+        zoom:0.9, cx:100, cy:100,
+        shapes:[
+          {t:'poly',p:[[100,0],[150,50],[150,150],[100,200],[50,150],[50,50]],f:'w'},
+          {t:'crease',a:[50,75],b:[150,75]},
+          {t:'crease',a:[50,125],b:[150,125]},
+          {t:'crease',a:[75,25],b:[75,175]},
+          {t:'crease',a:[125,25],b:[125,175]},
+          {t:'crease',a:[50,50],b:[150,50]},
+          {t:'crease',a:[50,150],b:[150,150]},
+          {t:'poly',p:[[50,50],[50,150],[100,100]],f:'c'},
+          {t:'poly',p:[[150,50],[150,150],[100,100]],f:'c'}
+        ]
+      },
+      {
+        text:"Yandaki iki uzun kenarı <b>duvar gibi yukarı kaldır</b>. Sonra açık kapakları kaldırıp kutunun <b>içine doğru kıvır</b>: diğer iki duvar da oluşur.",
+        tip:"Bu en zor adım. Bir büyükle birlikte yavaş yavaş yapın, acele yok!",
+        shapes:[
+          {t:'poly',p:[[100,100],[140,120],[170,105],[130,85]],f:'w'},
+          {t:'poly',p:[[60,120],[100,140],[70,155],[30,135]],f:'w'},
+          {t:'poly',p:[[60,120],[100,100],[140,120],[100,140]],f:'w'},
+          {t:'poly',p:[[60,120],[100,100],[100,70],[60,90]],f:'c'},
+          {t:'poly',p:[[100,140],[140,120],[140,90],[100,110]],f:'c2'},
+          {t:'arrow',a:[160,98],b:[124,78],bend:-18},
+          {t:'arrow',a:[40,140],b:[76,150],bend:18}
+        ]
+      },
+      {
+        text:"<b>Kutun hazır!</b> 📦 İki tane yaparsan (birini biraz büyük) biri kapak olur.",
+        shapes:[
+          {t:'poly',p:[[50,110],[100,135],[100,175],[50,150]],f:'c'},
+          {t:'poly',p:[[100,135],[150,110],[150,150],[100,175]],f:'c2'},
+          {t:'poly',p:[[50,110],[100,85],[150,110],[100,135]],f:'#B84E55'},
+          {t:'poly',p:[[50,110],[100,85],[100,115],[80,125]],f:'c'},
+          {t:'poly',p:[[100,85],[150,110],[120,125],[100,115]],f:'#E07479'},
+          {t:'poly',p:[[100,115],[120,125],[100,135],[80,125]],f:'c2'},
+          {t:'path',d:'M75 150 C68 145 68 139 72 139 Q75 139 75 142 Q75 139 78 139 C82 139 82 145 75 150 Z',f:'#fff'}
+        ]
+      }
+    ]
+  },
+
+  top:{
+    name:"Şişme Top", emoji:"🎈", c:"#4CC9F0", c2:"#2BA8D0", btn:"#2AA6D6", level:3,
+    done:"Vay canına, kağıttan top! Havaya at, yakala. Bu modeli yapan gerçek bir origami ustası!",
+    steps:[
+      {
+        text:"Kare kağıdı köşegenlerinden <b>öne doğru</b> katla-aç (mavi çizgiler). Sonra kağıdı çevirip ortadan yatay ve dikey katla-aç (kırmızı çizgiler).",
+        shapes:[
+          {t:'poly',p:[[30,30],[170,30],[170,170],[30,170]],f:'w'},
+          {t:'valley',a:[30,30],b:[170,170]},
+          {t:'valley',a:[170,30],b:[30,170]},
+          {t:'mountain',a:[100,30],b:[100,170]},
+          {t:'mountain',a:[30,100],b:[170,100]}
+        ]
+      },
+      {
+        text:"Sol ve sağ kenarların ortasından tutup <b>içeri doğru it</b>, üst kısmı aşağı bastır. Kağıt çizgilerden kapanıp bir <b>üçgen</b> olacak.",
+        tip:"Bu adım biraz zor, bir büyükle birlikte deneyin.",
+        shapes:[
+          {t:'poly',p:[[30,30],[170,30],[170,170],[30,170]],f:'w'},
+          {t:'crease',a:[30,30],b:[170,170]},
+          {t:'crease',a:[170,30],b:[30,170]},
+          {t:'crease',a:[100,30],b:[100,170]},
+          {t:'crease',a:[30,100],b:[170,100]},
+          {t:'arrow',a:[22,100],b:[70,100],bend:-8},
+          {t:'arrow',a:[178,100],b:[130,100],bend:8},
+          {t:'arrow',a:[100,24],b:[100,80],bend:-8}
+        ]
+      },
+      {
+        text:"Üçgen oldu! Öndeki katın alt köşelerini <b>tepeye</b> katla. Bir baklava oluşacak.",
+        zoom:1.3, cx:100, cy:100,
+        shapes:[
+          {t:'poly',p:[[30,135],[170,135],[100,65]],f:'c'},
+          {t:'crease',a:[100,65],b:[100,135]},
+          {t:'valley',a:[65,100],b:[100,135]},
+          {t:'valley',a:[135,100],b:[100,135]},
+          {t:'arrow',a:[36,131],b:[94,70],bend:-22},
+          {t:'arrow',a:[164,131],b:[106,70],bend:22}
+        ]
+      },
+      {
+        text:"Baklavanın sağ ve sol köşelerini <b>ortaya</b> katla.",
+        zoom:1.4, cx:100, cy:100,
+        shapes:[
+          {t:'poly',p:[[30,135],[170,135],[100,65]],f:'c'},
+          {t:'poly',p:[[100,65],[65,100],[100,135]],f:'c2'},
+          {t:'poly',p:[[100,65],[135,100],[100,135]],f:'c2'},
+          {t:'valley',a:[82.5,82.5],b:[82.5,117.5]},
+          {t:'valley',a:[117.5,82.5],b:[117.5,117.5]},
+          {t:'arrow',a:[68,100],b:[97,100],bend:-14},
+          {t:'arrow',a:[132,100],b:[103,100],bend:14}
+        ]
+      },
+      {
+        text:"Üstteki küçük üçgenleri aşağı katla ve yandaki üçgenlerin içindeki <b>cebe sok</b>.",
+        zoom:1.5, cx:100, cy:100,
+        shapes:[
+          {t:'poly',p:[[30,135],[170,135],[100,65]],f:'c'},
+          {t:'poly',p:[[100,65],[82.5,82.5],[82.5,117.5],[100,135]],f:'c2'},
+          {t:'poly',p:[[100,65],[117.5,82.5],[117.5,117.5],[100,135]],f:'c2'},
+          {t:'poly',p:[[82.5,82.5],[82.5,117.5],[100,100]],f:'w'},
+          {t:'poly',p:[[117.5,82.5],[117.5,117.5],[100,100]],f:'w'},
+          {t:'valley',a:[80,82.5],b:[120,82.5]},
+          {t:'arrow',a:[94,72],b:[90,95],bend:-12},
+          {t:'arrow',a:[106,72],b:[110,95],bend:12}
+        ]
+      },
+      {
+        text:"Kağıdı <b>ters çevir</b> ve 3, 4 ve 5. adımları arka tarafta da yap. 🔄",
+        zoom:1.5, cx:100, cy:100,
+        shapes:[
+          {t:'poly',p:[[30,135],[170,135],[100,65]],f:'c'},
+          {t:'poly',p:[[100,82.5],[82.5,82.5],[82.5,117.5],[100,135]],f:'c2'},
+          {t:'poly',p:[[100,82.5],[117.5,82.5],[117.5,117.5],[100,135]],f:'c2'},
+          {t:'poly',p:[[82.5,82.5],[82.5,117.5],[100,100]],f:'w'},
+          {t:'poly',p:[[117.5,82.5],[117.5,117.5],[100,100]],f:'w'},
+          {t:'flip'}
+        ]
+      },
+      {
+        text:"Alttaki küçük delikten <b>güçlüce üfle</b>. Top şişecek! 🎈 Havaya atıp yakalayabilirsin.",
+        shapes:[
+          {t:'poly',p:[[50,80],[100,55],[150,80],[100,105]],f:'c'},
+          {t:'poly',p:[[50,80],[100,105],[100,160],[50,135]],f:'c2'},
+          {t:'poly',p:[[100,105],[150,80],[150,135],[100,160]],f:'#89DDF5'},
+          {t:'path',d:'M50 80 L150 80 M100 55 L100 105 M50 80 L100 160 M100 105 L50 135 M150 80 L100 160 M100 105 L150 135',stroke:'#1F7FA3',w:1},
+          {t:'circle',x:100,y:160,r:3,f:'#2B2D42'},
+          {t:'arrow',a:[100,196],b:[100,168],bend:0},
+          {t:'path',d:'M86 192 Q82 186 86 180 M114 192 Q118 186 114 180',stroke:'#9AD8F5',w:2}
+        ]
+      }
+    ]
+  },
+
   kare:{
     name:"A4'ten Kare Kağıt", emoji:"📄", c:"#BFE3A0", c2:"#9CCB76", btn:"#8BC34A", level:1, bonus:true,
     done:"Kare kağıdın hazır! Şimdi istediğin hayvanı katlayabilirsin.",
@@ -980,7 +1710,7 @@ function drawStep(svg, model, step, opts={}){
   svg.innerHTML = "";
   const g = el('g', {});
   if(step.zoom){
-    g.setAttribute('transform', `translate(100 100) scale(${step.zoom}) translate(${-step.cx} ${-step.cy})`);
+    g.setAttribute('transform', `translate(100 100) scale(${step.zoom}) rotate(${step.rot||0}) translate(${-step.cx} ${-step.cy})`);
   }
   svg.appendChild(g);
   const flipLayer = [];
@@ -1022,7 +1752,7 @@ function drawStep(svg, model, step, opts={}){
         g.appendChild(el('circle',{cx:s.x+s.r*.35,cy:s.y-s.r*.2,r:s.r*.22,fill:'#fff'}));
         break;
       case 'circle':
-        g.appendChild(el('circle',{cx:s.x,cy:s.y,r:s.r,fill:s.f,opacity:s.o??1}));
+        g.appendChild(el('circle',{cx:s.x,cy:s.y,r:s.r,fill:s.f,opacity:s.o??1,stroke:s.stroke||'none','stroke-width':1.4,'vector-effect':'non-scaling-stroke'}));
         break;
       case 'ellipse':
         g.appendChild(el('ellipse',{cx:s.x,cy:s.y,rx:s.rx,ry:s.ry,fill:s.f}));
@@ -1050,7 +1780,23 @@ function drawStep(svg, model, step, opts={}){
 }
 
 /* ================== ANA SAYFA ================== */
-const ORDER = ['kopek','kedi','tilki','penguen','balina','lale','kalp','bardak','yelpaze','ucak','ayrac','ev'];
+const PAGES = [
+  ['kopek','kedi','tilki','penguen','balina','lale','kalp','bardak','yelpaze','ucak','ayrac','ev'],
+  ['tavsan','ayi','baykus','balik','kelebek','dondurma','roket','zarf','sapka','firildak','kutu','top']
+];
+let page = 0;
+function renderPager(){
+  document.querySelectorAll('.pager').forEach(pg=>{
+    pg.innerHTML='';
+    PAGES.forEach((_,i)=>{
+      const b=document.createElement('button');
+      b.textContent=`Sayfa ${i+1}`;
+      b.className = i===page ? 'on' : '';
+      b.onclick=()=>{ page=i; renderHome(); document.getElementById('grid').scrollIntoView({behavior:'smooth',block:'start'}); };
+      pg.appendChild(b);
+    });
+  });
+}
 function loadDone(){ try{ return JSON.parse(localStorage.getItem('toprak-origami-done')||'[]'); }catch(e){ return []; } }
 function saveDone(){ try{ localStorage.setItem('toprak-origami-done', JSON.stringify([...doneSet])); }catch(e){} }
 const doneSet = new Set(loadDone());
@@ -1058,7 +1804,8 @@ const doneSet = new Set(loadDone());
 function renderHome(){
   const grid = document.getElementById('grid');
   grid.innerHTML = "";
-  ORDER.forEach(id=>{
+  renderPager();
+  PAGES[page].forEach(id=>{
     const m = MODELS[id];
     const card = document.createElement('div');
     card.className = 'card' + (doneSet.has(id)?' done':'');
